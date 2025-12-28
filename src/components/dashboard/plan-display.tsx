@@ -18,97 +18,80 @@ interface PlanDisplayProps {
   onReset: () => void;
 }
 
-const parseWorkoutSchedule = (text: string) => {
-  const daySections = text.split(/(?=Day\s\d+:)/i);
-  const elements = [];
+const parsePlanText = (text: string) => {
+    const lines = text.split('\n').filter(line => line.trim() !== '');
+    const elements: JSX.Element[] = [];
+    let currentList: string[] = [];
 
-  for (const section of daySections) {
-    if (!section.trim()) continue;
+    const flushList = () => {
+        if (currentList.length > 0) {
+            elements.push(
+                <ul key={`ul-${elements.length}`} className="list-disc pl-5 space-y-1 my-2">
+                    {currentList.map((item, index) => (
+                        <li key={index} className="text-muted-foreground">{item}</li>
+                    ))}
+                </ul>
+            );
+            currentList = [];
+        }
+    };
 
-    const lines = section.trim().split('\n');
-    const dayMatch = lines[0].match(/^(Day\s\d+:\s.*)/i);
+    lines.forEach((line, index) => {
+        line = line.trim();
 
-    if (dayMatch) {
-      const dayTitle = dayMatch[1];
-      const content = lines.slice(1).join('\n');
-      elements.push(
-        <AccordionItem value={dayTitle} key={dayTitle}>
-          <AccordionTrigger className="text-lg font-semibold hover:no-underline">
-            {dayTitle}
-          </AccordionTrigger>
-          <AccordionContent className="prose prose-sm max-w-none text-card-foreground">
-            {parsePlanText(content)}
-          </AccordionContent>
-        </AccordionItem>
-      );
-    } else {
-       elements.push(<div className="prose prose-sm max-w-none text-card-foreground space-y-2">{parsePlanText(section)}</div>);
-    }
-  }
+        if (line.match(/^(\*\*|###\s?)/) && line.endsWith('**')) {
+          flushList();
+           elements.push(<h4 key={index} className="text-lg font-semibold text-primary mt-4 mb-2">{line.replace(/(\*\*|###\s?)/g, '')}</h4>);
+        } else if (line.match(/^(\*\*)/) && line.endsWith('**')) {
+          flushList();
+           elements.push(<h5 key={index} className="font-semibold text-foreground mt-3 mb-1">{line.replace(/\*\*/g, '')}</h5>);
+        } else if (line.startsWith('* ') || line.startsWith('- ')) {
+            currentList.push(line.substring(2).replace(/\*\*(.*?)\*\*/g, '$1'));
+        } else {
+            flushList();
+            elements.push(<p key={index} className="text-muted-foreground">{line}</p>);
+        }
+    });
 
-  return <Accordion type="single" collapsible className="w-full">{elements}</Accordion>;
+    flushList(); // Add any remaining list items
+    return elements;
 };
 
-
-// Simple parser to make the plan text more readable
-const parsePlanText = (text: string) => {
-  const lines = text.split('\n');
-  const elements = [];
-  let listItems: string[] = [];
-
-  const flushList = () => {
-    if (listItems.length > 0) {
-      elements.push(
-        <ul key={`ul-${elements.length}`} className="list-disc pl-5 space-y-1">
-          {listItems.map((item, i) => (
-            <li key={i}>{item.replace(/^- \*\*/, '').replace(/\*\*$/, '')}</li>
-          ))}
-        </ul>
-      );
-      listItems = [];
-    }
-  };
-
-  for (let i = 0; i < lines.length; i++) {
-    let line = lines[i].trim();
-
-    if (line.startsWith('**') && line.endsWith('**')) {
-      flushList();
-      elements.push(
-        <h4 key={i} className="font-bold text-lg mt-4 mb-2">
-          {line.substring(2, line.length - 2)}
-        </h4>
-      );
-      continue;
-    }
+const parseWorkoutSchedule = (text: string) => {
+    const sections = text.split(/---/g).filter(s => s.trim());
+    const elements: JSX.Element[] = [];
     
-    if (line.match(/^###\s.*$/) || line.match(/^(Breakfast:|Lunch:|Dinner:|Snacks?|Warm-up|Cooldown)/i)) {
-      flushList();
-      const headingText = line.startsWith('### ') ? line.substring(4) : line;
-      elements.push(
-        <h5 key={i} className="font-semibold text-primary mt-3 mb-1">
-          {headingText}
-        </h5>
-      );
-      continue;
+    // The first section is usually the introduction.
+    const introSection = sections.shift();
+    if(introSection) {
+        elements.push(<div key="intro" className="prose prose-sm max-w-none mb-4">{parsePlanText(introSection)}</div>);
     }
 
-    if (line.startsWith('* ') || line.startsWith('- ')) {
-      listItems.push(line.substring(2));
-      continue;
-    }
+    const dayItems = sections.map((section, index) => {
+        const lines = section.trim().split('\n');
+        const titleLine = lines.shift()?.replace(/\*/g, '').trim() || `Day ${index + 1}`;
+        const content = lines.join('\n');
+        
+        return (
+            <AccordionItem value={`item-${index}`} key={index}>
+                <AccordionTrigger className="text-lg font-semibold hover:no-underline text-foreground">
+                    {titleLine}
+                </AccordionTrigger>
+                <AccordionContent className="prose prose-sm max-w-none">
+                    {parsePlanText(content)}
+                </AccordionContent>
+            </AccordionItem>
+        );
+    });
+    
+    elements.push(
+      <Accordion type="single" collapsible className="w-full">
+        {dayItems}
+      </Accordion>
+    );
 
-    flushList();
-    if (line !== '') {
-      elements.push(<p key={i}>{line}</p>);
-    } else if (elements.length > 0 && lines[i-1]?.trim() !== '') {
-      elements.push(<br key={i} />);
-    }
-  }
-
-  flushList();
-  return elements;
-}
+    return elements;
+};
 
 export default function PlanDisplay({ plan, onReset }: PlanDisplayProps) {
   const { workoutPlan, dietPlan } = plan;
@@ -170,7 +153,7 @@ export default function PlanDisplay({ plan, onReset }: PlanDisplayProps) {
               </CardDescription>
             </CardHeader>
             <CardContent>
-              <div className="prose prose-sm max-w-none text-card-foreground space-y-2">
+              <div className="prose prose-sm max-w-none space-y-4">
                 {parsePlanText(dietPlan.dailyMealPlan)}
               </div>
               <Alert className="mt-6" variant="default">
