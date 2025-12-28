@@ -253,8 +253,8 @@ export default function DataCollectionForm({ onPlanGenerated }: DataCollectionFo
                     )} />
                     <FormField control={form.control} name="monthlyDietBudget" render={({ field }) => (
                         <FormItem>
-                            <FormLabel className="flex items-center gap-1">Monthly Diet Budget (USD) <Wallet className="h-4 w-4 text-muted-foreground" /></FormLabel>
-                            <FormControl><Input type="number" placeholder="e.g., 200" {...field} /></FormControl>
+                            <FormLabel className="flex items-center gap-1">Monthly Diet Budget (INR) <Wallet className="h-4 w-4 text-muted-foreground" /></FormLabel>
+                            <FormControl><Input type="number" placeholder="e.g., 8000" {...field} /></FormControl>
                             <FormMessage />
                         </FormItem>
                     )} />

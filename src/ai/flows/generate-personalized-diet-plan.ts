@@ -17,7 +17,7 @@ const GeneratePersonalizedDietPlanInputSchema = z.object({
   culturalFoodPreference: z
     .string()
     .describe('Cultural food preference of the student (e.g., Indian, local).'),
-  monthlyDietBudget: z.number().describe('Monthly budget for diet in USD.'),
+  monthlyDietBudget: z.number().describe('Monthly budget for diet in INR.'),
   fitnessGoal: z
     .enum(['weight loss', 'muscle gain', 'maintenance'])
     .describe('Fitness goal of the student.'),
@@ -48,7 +48,7 @@ const prompt = ai.definePrompt({
   Consider the following information about the student:
   - Diet Preference: {{{dietPreference}}}
   - Cultural Food Preference: {{{culturalFoodPreference}}}
-  - Monthly Diet Budget: {{{monthlyDietBudget}}} USD
+  - Monthly Diet Budget: {{{monthlyDietBudget}}} INR
   - Fitness Goal: {{{fitnessGoal}}}
 
   Create a daily meal plan (breakfast, lunch, dinner, snacks) with affordable and locally available food items, considering the student's dietary preferences and cultural habits.
