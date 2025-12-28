@@ -20,19 +20,66 @@ interface PlanDisplayProps {
 
 // Simple parser to make the plan text more readable
 const parsePlanText = (text: string) => {
-    return text.split('\n').map((line, index) => {
-        line = line.trim();
-        if (line.startsWith('* ') || line.startsWith('- ')) {
-            return <li key={index} className="ml-4 list-disc">{line.substring(2)}</li>;
-        }
-        if (line.match(/^(Day \d+|Breakfast:|Lunch:|Dinner:|Snacks?|Warm-up|Cooldown)/i)) {
-            return <p key={index} className="font-bold text-primary mt-3 mb-1">{line}</p>;
-        }
-        if (line === '') {
-            return <br key={index} />;
-        }
-        return <p key={index}>{line}</p>;
-    });
+  const lines = text.split('\n');
+  const elements = [];
+  let listItems: string[] = [];
+
+  const flushList = () => {
+    if (listItems.length > 0) {
+      elements.push(
+        <ul key={`ul-${elements.length}`} className="list-disc pl-5 space-y-1">
+          {listItems.map((item, i) => (
+            <li key={i}>{item}</li>
+          ))}
+        </ul>
+      );
+      listItems = [];
+    }
+  };
+
+  for (let i = 0; i < lines.length; i++) {
+    let line = lines[i].trim();
+
+    // Bold headings
+    if (line.startsWith('**') && line.endsWith('**')) {
+      flushList();
+      elements.push(
+        <h4 key={i} className="font-bold text-lg mt-4 mb-2">
+          {line.substring(2, line.length - 2)}
+        </h4>
+      );
+      continue;
+    }
+    
+    // Regular headings for days, meals, etc.
+    if (line.match(/^###\s.*$/) || line.match(/^(Day \d+|Breakfast:|Lunch:|Dinner:|Snacks?|Warm-up|Cooldown)/i)) {
+      flushList();
+      const headingText = line.startsWith('### ') ? line.substring(4) : line;
+      elements.push(
+        <h5 key={i} className="font-semibold text-primary mt-3 mb-1">
+          {headingText}
+        </h5>
+      );
+      continue;
+    }
+
+    // List items
+    if (line.startsWith('* ') || line.startsWith('- ')) {
+      listItems.push(line.substring(2));
+      continue;
+    }
+
+    // If it's not a list item, flush any existing list and add the line as a paragraph
+    flushList();
+    if (line !== '') {
+      elements.push(<p key={i}>{line}</p>);
+    } else if (elements.length > 0 && lines[i-1]?.trim() !== '') {
+      elements.push(<br key={i} />);
+    }
+  }
+
+  flushList(); // Add any remaining list items
+  return elements;
 }
 
 export default function PlanDisplay({ plan, onReset }: PlanDisplayProps) {
@@ -73,7 +120,7 @@ export default function PlanDisplay({ plan, onReset }: PlanDisplayProps) {
               </CardDescription>
             </CardHeader>
             <CardContent>
-                <div className="prose prose-sm max-w-none text-card-foreground">
+                <div className="prose prose-sm max-w-none text-card-foreground space-y-2">
                   {parsePlanText(workoutPlan.weeklyWorkoutSchedule)}
                 </div>
               {workoutPlan.disclaimer && (
@@ -97,7 +144,7 @@ export default function PlanDisplay({ plan, onReset }: PlanDisplayProps) {
               </CardDescription>
             </CardHeader>
             <CardContent>
-              <div className="prose prose-sm max-w-none text-card-foreground">
+              <div className="prose prose-sm max-w-none text-card-foreground space-y-2">
                 {parsePlanText(dietPlan.dailyMealPlan)}
               </div>
               <Alert className="mt-6" variant="default">
