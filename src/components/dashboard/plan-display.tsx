@@ -18,6 +18,38 @@ interface PlanDisplayProps {
   onReset: () => void;
 }
 
+const parseWorkoutSchedule = (text: string) => {
+  const daySections = text.split(/(?=Day\s\d+:)/i);
+  const elements = [];
+
+  for (const section of daySections) {
+    if (!section.trim()) continue;
+
+    const lines = section.trim().split('\n');
+    const dayMatch = lines[0].match(/^(Day\s\d+:\s.*)/i);
+
+    if (dayMatch) {
+      const dayTitle = dayMatch[1];
+      const content = lines.slice(1).join('\n');
+      elements.push(
+        <AccordionItem value={dayTitle} key={dayTitle}>
+          <AccordionTrigger className="text-lg font-semibold hover:no-underline">
+            {dayTitle}
+          </AccordionTrigger>
+          <AccordionContent className="prose prose-sm max-w-none text-card-foreground">
+            {parsePlanText(content)}
+          </AccordionContent>
+        </AccordionItem>
+      );
+    } else {
+       elements.push(<div className="prose prose-sm max-w-none text-card-foreground space-y-2">{parsePlanText(section)}</div>);
+    }
+  }
+
+  return <Accordion type="single" collapsible className="w-full">{elements}</Accordion>;
+};
+
+
 // Simple parser to make the plan text more readable
 const parsePlanText = (text: string) => {
   const lines = text.split('\n');
@@ -29,7 +61,7 @@ const parsePlanText = (text: string) => {
       elements.push(
         <ul key={`ul-${elements.length}`} className="list-disc pl-5 space-y-1">
           {listItems.map((item, i) => (
-            <li key={i}>{item}</li>
+            <li key={i}>{item.replace(/^- \*\*/, '').replace(/\*\*$/, '')}</li>
           ))}
         </ul>
       );
@@ -40,7 +72,6 @@ const parsePlanText = (text: string) => {
   for (let i = 0; i < lines.length; i++) {
     let line = lines[i].trim();
 
-    // Bold headings
     if (line.startsWith('**') && line.endsWith('**')) {
       flushList();
       elements.push(
@@ -51,8 +82,7 @@ const parsePlanText = (text: string) => {
       continue;
     }
     
-    // Regular headings for days, meals, etc.
-    if (line.match(/^###\s.*$/) || line.match(/^(Day \d+|Breakfast:|Lunch:|Dinner:|Snacks?|Warm-up|Cooldown)/i)) {
+    if (line.match(/^###\s.*$/) || line.match(/^(Breakfast:|Lunch:|Dinner:|Snacks?|Warm-up|Cooldown)/i)) {
       flushList();
       const headingText = line.startsWith('### ') ? line.substring(4) : line;
       elements.push(
@@ -63,13 +93,11 @@ const parsePlanText = (text: string) => {
       continue;
     }
 
-    // List items
     if (line.startsWith('* ') || line.startsWith('- ')) {
       listItems.push(line.substring(2));
       continue;
     }
 
-    // If it's not a list item, flush any existing list and add the line as a paragraph
     flushList();
     if (line !== '') {
       elements.push(<p key={i}>{line}</p>);
@@ -78,7 +106,7 @@ const parsePlanText = (text: string) => {
     }
   }
 
-  flushList(); // Add any remaining list items
+  flushList();
   return elements;
 }
 
@@ -120,9 +148,7 @@ export default function PlanDisplay({ plan, onReset }: PlanDisplayProps) {
               </CardDescription>
             </CardHeader>
             <CardContent>
-                <div className="prose prose-sm max-w-none text-card-foreground space-y-2">
-                  {parsePlanText(workoutPlan.weeklyWorkoutSchedule)}
-                </div>
+              {parseWorkoutSchedule(workoutPlan.weeklyWorkoutSchedule)}
               {workoutPlan.disclaimer && (
                 <Alert className="mt-6" variant="default">
                     <Info className="h-4 w-4" />
