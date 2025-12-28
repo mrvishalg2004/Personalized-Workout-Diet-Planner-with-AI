@@ -48,7 +48,7 @@ const prompt = ai.definePrompt({
   Consider the following information about the student:
   - Diet Preference: {{{dietPreference}}}
   - Cultural Food Preference: {{{culturalFoodPreference}}}
-  - Monthly Diet Budget: ${{{monthlyDietBudget}}} USD
+  - Monthly Diet Budget: {{{monthlyDietBudget}}} USD
   - Fitness Goal: {{{fitnessGoal}}}
 
   Create a daily meal plan (breakfast, lunch, dinner, snacks) with affordable and locally available food items, considering the student's dietary preferences and cultural habits.
